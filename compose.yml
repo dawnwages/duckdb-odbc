@@ -1,0 +1,71 @@
+name: mysql-postgresql-duckdb
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: duckdb_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: duckdb_demo
+      MYSQL_ALLOW_EMPTY_PASSWORD: 'false'
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+      interval: 10s
+    # In older application frameworks, we force MySQL container to not use newer SHA-2 encryption for password authentication, which is not supported by some MySQL clients.
+    command: --default-authentication-plugin=mysql_native_password
+  
+  postgres-db:
+    image: postgres:17-alpine
+    container_name: duckdb_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: duckdb_demo
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      timeout: 20s
+      retries: 10
+      interval: 10s
+  api-duckdb-service:
+    build: .
+    container_name: api_service
+    restart: always
+    volumes:
+      - duckdb_storage:/app/data
+      - .:/app
+    ports:
+      - "8080:8080"
+    environment:
+      - DATABASE_PATH=/app/data/duckdb_demo.db
+
+  cli-duckdb-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.cli
+    container_name: duckdb_cli_service
+    # restart: always
+    profiles:
+      - demo # Do not start with docker-compose up by default, only when explicitly specified with --profile demo
+    stdin_open: true
+    tty: true
+    volumes:
+      - duckdb_storage:/app/data
+    entrypoint: ["duckdb", "/app/data/duckdb_demo.db"]
+
+# Named volumes to ensure data survives container restarts
+volumes:
+  mysql_data:
+  postgres_data:
+  duckdb_storage:

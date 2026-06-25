@@ -1,0 +1,28 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+# Install DuckDB CLI and the ODBC runtime + drivers needed by DuckDB's ODBC extension.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    unixodbc \
+    unixodbc-dev \
+    odbc-postgresql \
+    odbc-mariadb \
+    && rm -rf /var/lib/apt/lists/* \
+    && ldconfig \
+    && ODBC_LIB_PATH=$(find /lib /usr/lib -name "libodbc.so.2" | head -n 1) \
+    && if [ -n "$ODBC_LIB_PATH" ]; then ln -sf "$ODBC_LIB_PATH" /usr/lib/libodbc.so.2; fi \
+    && test -e /usr/lib/libodbc.so.2
+
+RUN set -e; \
+    arch=$(uname -m); \
+    case "$arch" in \
+      x86_64) asset=duckdb_cli-linux-amd64.gz ;; \
+      aarch64|arm64) asset=duckdb_cli-linux-arm64.gz ;; \
+      *) echo "Unsupported architecture: $arch" >&2; exit 1 ;; \
+    esac; \
+    curl -L -o /tmp/$asset "https://github.com/duckdb/duckdb/releases/download/v1.5.4/$asset"; \
+    gzip -dc /tmp/$asset > /usr/local/bin/duckdb; \
+    chmod +x /usr/local/bin/duckdb

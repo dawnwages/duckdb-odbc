@@ -1,0 +1,31 @@
+# === DuckDB & Local Databases ===
+*.db
+*.duckdb
+*.db.wal
+*.tmp/
+data/
+
+# === Python & Poetry ===
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+poetry.lock
+.poetry/
+
+# === IDEs & Editors ===
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# === Docker & Environment ===
+.env
+.env.*
+docker-compose.override.yml
